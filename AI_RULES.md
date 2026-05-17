@@ -167,3 +167,6 @@ Ten plik służy jako pamięć długotrwała dla asystenta AI. Należy go czyta�
 - **Panel Admin (`admin.php`)**: Usunięto `CURLOPT_SSL_VERIFYPEER=false`, zamieniono `file_get_contents` na `cURL` przy pobieraniu danych użytkownika Google.
 - **Baza SQLite (Pomiary)**: Zmieniono `chmod 0666` na `0644`. Dodano `.htaccess` z `Deny from all` w katalogu `db/` blokujący publiczne pobieranie pliku bazy.
 - **SEO**: Zastąpiono docelowy plik reguł botów plikiem `robots_anette.txt` (z odblokowanym dostępem do `/assets/`). W głównym `robots.txt` wprowadzono całkowitą blokadę środowiska testowego (`Disallow: /`).
+
+### Poprawki Stabilności (Maj 2026)
+- **Panel Admin (`admin.php`)**: Rozwiązano krytyczny błąd `500 Internal Server Error` (TypeError w PHP 8+) występujący podczas zapisu do bazy dla starszych sesji logowania bez przypisanego tokenu CSRF. Wprowadzono bezpieczne rygorystyczne typowanie zmiennych (operatory `??` oraz funkcję `is_string()`) przed wywołaniem `hash_equals()` i dodano auto-generowanie tokenów dla podtrzymanych sesji, chroniąc panel przed sypaniem się w razie modyfikacji danych w przeglądarce.

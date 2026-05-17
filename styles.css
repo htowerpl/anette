@@ -298,7 +298,7 @@ nav {
   aspect-ratio: 16 / 9; /* Rezerwuje miejsce przed załadowaniem filmu */
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(15, 10, 22, 0.4);
-  background: var(--surface) url("pages/Anette_in.webp?v=20260403_1") no-repeat center center;
+  background: var(--surface) url("pages/Anette_in.webp?v=20260403_3") no-repeat center center;
   background-size: cover;
   cursor: pointer;
   transition: transform 0.4s ease, box-shadow 0.4s ease;
@@ -1248,8 +1248,21 @@ footer a {
     transform: translateY(-7px) rotate(-45deg);
   }
 
+  header {
+    padding: 3rem 1rem 1.5rem;
+  }
+
+  main {
+    padding-top: 0;
+  }
+
   section {
-    padding: 2.6rem 2.1rem;
+    padding: 1.8rem 1.2rem;
+    margin-bottom: 2rem;
+  }
+
+  .page-body {
+    padding: 0 1rem 2.5rem;
   }
 
   .treatment-summary {
@@ -1262,7 +1275,7 @@ footer a {
   }
 
   .treatment-body {
-    padding: 1.5rem 1.4rem 1.5rem;
+    padding: 1.2rem 1rem;
   }
 
   .footer-socials img {
@@ -1275,6 +1288,7 @@ footer a {
   .page-body {
     grid-template-columns: 1fr;
     padding: 0 1.5rem 3.5rem;
+    gap: 1.5rem;
   }
 
   .sidebar {
@@ -1284,7 +1298,7 @@ footer a {
 
 @media (max-width: 480px) {
   header {
-    padding-top: 5rem;
+    padding: 2.5rem 0.8rem 1rem;
   }
 
   .about-hero__logo {
@@ -1310,7 +1324,8 @@ footer a {
   }
 
   section {
-    padding: 2.2rem 1.5rem;
+    padding: 1.2rem 0.8rem;
+    margin-bottom: 1.5rem;
   }
 
   .treatment-summary-text h3 {

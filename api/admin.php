@@ -49,7 +49,7 @@ if (empty($_SESSION['admin_logged_in'])) {
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         $response = curl_exec($ch);
-        curl_close($ch);
+        // curl_close($ch); // Deprecated in PHP 8.0+
         
         $data = json_decode($response, true);
         
@@ -60,7 +60,7 @@ if (empty($_SESSION['admin_logged_in'])) {
             curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch2, CURLOPT_TIMEOUT, 10);
             $userInfo = json_decode(curl_exec($ch2), true);
-            curl_close($ch2);
+            // curl_close($ch2); // Deprecated in PHP 8.0+
             
             if (!empty($userInfo['email']) && in_array($userInfo['email'], $ALLOWED_EMAILS)) {
                 $_SESSION['admin_logged_in'] = true;
@@ -123,11 +123,16 @@ if (empty($_SESSION['admin_logged_in'])) {
 
 // --- PANEL CMS ---
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $message = '';
 
 // Obsługa formularza (Zapis / Usuwanie)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    $post_csrf = $_POST['csrf_token'] ?? '';
+    if (!is_string($post_csrf) || !hash_equals($_SESSION['csrf_token'], $post_csrf)) {
         die("<div class='error'>Błąd bezpieczeństwa (CSRF). Odśwież stronę i spróbuj ponownie.</div>");
     }
     
@@ -140,9 +145,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Zapis (Dodawanie lub Edycja)
             $id = !empty($_POST['id']) ? $_POST['id'] : null;
-            $date = $_POST['date'];
-            $title = $_POST['title'];
-            $content = $_POST['content'];
+            $date = $_POST['date'] ?? date('Y-m-d');
+            $title = $_POST['title'] ?? '';
+            $content = $_POST['content'] ?? '';
             $image = !empty($_POST['image']) ? $_POST['image'] : null;
             $link = !empty($_POST['link']) ? $_POST['link'] : null;
 
