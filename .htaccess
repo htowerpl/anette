@@ -1,4 +1,11 @@
-# Zatrzymanie buforowania HTML (Apache)
+# ============================================================
+#  anette.beauty — .htaccess
+#  1. Zatrzymanie buforowania HTML (Apache + LiteSpeed)
+#  2. Nagłówki bezpieczeństwa HTTP (z zachowaniem Elfsight i Google Maps)
+#  3. Blokada dostępu do plików i katalogów wrażliwych / developerskich
+# ============================================================
+
+# ---------- 1. Buforowanie HTML ----------
 <IfModule mod_expires.c>
     ExpiresActive On
     ExpiresByType text/html "access plus 0 seconds"
@@ -23,3 +30,48 @@
 </IfModule>
 
 FileETag None
+
+# ---------- 2. Nagłówki bezpieczeństwa ----------
+<IfModule mod_setenvif.c>
+    # Aplikacja /api/pomiary/ posiada własny .htaccess z dedykowanym CSP (inline JS)
+    SetEnvIf Request_URI "^/api/pomiary/" IS_POMIARY=1
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+
+    # Content-Security-Policy dopasowane do anette.beauty (Google Maps iframe, ikony stopki, widżet Elfsight)
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.elfsight.com https://*.elfsightcdn.com https://fonts.googleapis.com; font-src 'self' data: https://*.elfsightcdn.com https://fonts.gstatic.com; script-src 'self' https://*.elfsight.com https://*.elfsightcdn.com; connect-src 'self' https://*.elfsight.com https://*.elfsightcdn.com; frame-src 'self' https://maps.google.com https://www.google.com https://*.elfsight.com; media-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'" env=!IS_POMIARY
+
+    # HSTS bez includeSubDomains/preload
+    Header always set Strict-Transport-Security "max-age=31536000"
+
+    Header unset Server
+    Header unset X-Powered-By
+</IfModule>
+
+# ---------- 3. Blokada plików i katalogów wrażliwych ----------
+
+# 3a. Bazy danych (defense-in-depth)
+<FilesMatch "\.(sqlite|sqlite3|db|db3|sql)$">
+    Require all denied
+</FilesMatch>
+
+# 3b. Kopie edytorów, backupy, pliki tymczasowe i konfiguracyjne / dokumentacja
+<FilesMatch "(\.php~|\.php\.bak|\.bak|\.old|\.orig|\.swp|~)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "(^\.env|^\.git|\.ini|\.log|\.md|\.sh|config_.*\.php)$">
+    Require all denied
+</FilesMatch>
+
+# 3c. Katalogi developerskie i pomocnicze (gdyby trafiły na serwer)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)(\.git|\.agent|\.gemini|\.vscode)/ - [F,L]
+    RewriteRule ^google_restricted/ - [F,L]
+</IfModule>

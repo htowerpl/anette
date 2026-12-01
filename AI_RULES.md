@@ -170,3 +170,24 @@ Ten plik służy jako pamięć długotrwała dla asystenta AI. Należy go czyta�
 
 ### Poprawki Stabilności (Maj 2026)
 - **Panel Admin (`admin.php`)**: Rozwiązano krytyczny błąd `500 Internal Server Error` (TypeError w PHP 8+) występujący podczas zapisu do bazy dla starszych sesji logowania bez przypisanego tokenu CSRF. Wprowadzono bezpieczne rygorystyczne typowanie zmiennych (operatory `??` oraz funkcję `is_string()`) przed wywołaniem `hash_equals()` i dodano auto-generowanie tokenów dla podtrzymanych sesji, chroniąc panel przed sypaniem się w razie modyfikacji danych w przeglądarce.
+
+### Wdrożenie Audytu Bezpieczeństwa — Etap 1 (Listopad/Grudzień 2026)
+- **Wycofanie `api/pomiary/` z produkcji**: Katalog `api/pomiary/` został przeniesiony z serwera produkcyjnego do kopii zapasowej (eliminacja publicznej ekspozycji sesji i formularzy sub-projektu na domenie `anette.beauty`).
+- **Nagłówki bezpieczeństwa i blokady HTTP (`.htaccess` oraz `api/pomiary/.htaccess`)**:
+  - Rozbudowano główny `.htaccess` (zachowując reguły `no-cache` dla HTML na Apache/LiteSpeed) o nagłówki `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000` oraz usunięcie `Server`/`X-Powered-By`.
+  - Wdrożono politykę `Content-Security-Policy` dopasowaną do aktualnej architektury serwisu (obsługa `frame-src` dla Google Maps na `kontakt.html`, `img-src` dla ikon stopki i zdjęć aktualności oraz tymczasowe dopuszczenie domen `*.elfsight.com` / `*.elfsightcdn.com` do czasu migracji opinii na własne API w Etapie 2).
+  - Dodano `api/pomiary/.htaccess` (wraz z wyłączeniem `IS_POMIARY` w głównym `.htaccess`), aby globalne CSP nie zablokowało inline JS w sub-projekcie `Pomiary 2.0`, oraz oznaczono katalog nagłówkiem `X-Robots-Tag: noindex, nofollow`.
+  - Zablokowano publiczny dostęp HTTP do plików baz danych (`.sqlite`, `.db`, `.sql`), kopii tymczasowych (`.php~`, `.bak`, `.old`, `.swp`), plików konfiguracyjnych/dokumentacji (`.env`, `.ini`, `.log`, `.md`, `.sh`, `config_*.php`) oraz katalogów developerskich (`.git/`, `.agent/`, `.gemini/`, `.vscode/`, `google_restricted/`).
+- **Pełny hardening panelu CMS (`api/admin.php` + nowy `api/admin.js`)**:
+  - Zabezpieczono sesję przed `session_start()`: flagi `Secure`, `HttpOnly`, `SameSite=Lax`, zawężenie `path=/api/`, własna nazwa sesji `anette_admin`, regeneracja ID sesji po zalogowaniu (`session_regenerate_id(true)`) oraz timeout bezczynności 30 minut.
+  - Wzmocniono logowanie Google OAuth 2.0 o parametr `state` (ochrona przed login-CSRF), mechanizm **PKCE (`S256`)**, `scope: openid email profile`, przesyłanie `access_token` w nagłówku `Authorization: Bearer` (zamiast w URL), wymóg `verified_email`, normalizację adresów `strtolower()` ze ścisłym `in_array(..., true)` oraz białą listę dozwolonych hostów dla `redirect_uri` (`anette.beauty` i `test.anette.beauty`).
+  - Zamieniono wylogowanie z `GET ?logout=1` na formularz `POST` chroniony tokenem CSRF z czyszczeniem ciasteczka sesji.
+  - Usunięto trwałą podatność XSS w atrybutach `onclick` listy wpisów (przeniesienie danych do `data-news` i wydzielenie całej logiki JS panelu do zewnętrznego pliku `api/admin.js` — zero inline JS/onclick, pełna zgodność z `script-src 'self'`).
+  - Dodano walidację pól po stronie serwera (`FILTER_VALIDATE_INT` dla ID, format daty `RRRR-MM-DD`, limit tytułu 200 znaków, walidacja bezpiecznych schematów URL dla `image` i `link` z zachowaniem obsługi numerów telefonów i ścieżek względnych oraz z podtrzymaniem wpisanych danych w formularzu w razie błędu walidacji).
+  - Dodano nagłówki `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store` oraz ogólne komunikaty błędów (szczegóły w `error_log`).
+- **Bezpieczeństwo Frontendu (`assets/js/app.js`, `pages/opinie/opinie.html`)**:
+  - Wdrożono funkcję `safeUrl()` (biała lista `http:`, `https:`, `tel:`, `mailto:` oraz ścieżek względnych; blokada `javascript:`, `data:`, `vbscript:` i `//`).
+  - Zabezpieczono renderowanie `image`, `link` i `date` w `loadNewsFromApi()`, wzmocniono obsługę niepoprawnych odpowiedzi nie-JSON z `fetch` oraz uzupełniono `rel="noopener noreferrer"` dla wszystkich linków `target="_blank"`.
+- **Narzędzia pomocnicze i Cache-Busting**:
+  - Wyciszono `display_errors` (`0`) w lokalnych skryptach `google_restricted/find_google_ids.php` oraz `google_restricted/setup_google_token.php`.
+  - Zaktualizowano globalnie parametr `?v=20261129_1` w `index.html`, `styles.css` oraz we wszystkich 7 podstronach w katalogu `pages/`.

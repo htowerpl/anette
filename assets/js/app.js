@@ -9,6 +9,19 @@
            .replace(/'/g, "&#039;");
   }
 
+  // Walidacja schematu URL — blokuje javascript:, data:, vbscript: oraz adresy protocol-relative (//)
+  function safeUrl(url) {
+      if (!url) return '';
+      var value = url.toString().replace(/[\x00-\x1F\x7F]/g, '').trim();
+      if (!value || value.indexOf('//') === 0) return '';
+      var allowed = ['http:', 'https:', 'tel:', 'mailto:'];
+      if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+          var scheme = value.slice(0, value.indexOf(':') + 1).toLowerCase();
+          if (allowed.indexOf(scheme) === -1) return '';
+      }
+      return value;
+  }
+
   function updateYearStamp() {
     var stamp = document.getElementById("year");
     if (stamp) {
@@ -112,19 +125,21 @@
 
     fetch(apiUrl)
       .then(response => {
-        if (!response.ok) {
-          // Próbujemy odczytać błąd z JSONa (np. z news.php)
-          return response.json().then(err => {
-            throw new Error(err.error || `Błąd HTTP ${response.status}`);
-          }).catch(() => {
-            // Jeśli nie udało się odczytać JSONa (np. błąd krytyczny PHP lub 404 html)
-            throw new Error(`Błąd HTTP ${response.status}`);
-          });
-        }
-        return response.json();
+        return response.text().then(rawText => {
+          let parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (e) {
+            throw new Error(response.ok ? 'Nieprawidłowa odpowiedź serwera' : `Błąd HTTP ${response.status}`);
+          }
+          if (!response.ok) {
+            throw new Error((parsed && parsed.error) || `Błąd HTTP ${response.status}`);
+          }
+          return parsed;
+        });
       })
       .then(data => {
-        if (data.error) {
+        if (data && data.error) {
           throw new Error(data.error);
         }
 
@@ -144,14 +159,17 @@
 
         let html = '';
         items.forEach(item => {
-          // Zabezpieczenie przed brakiem obrazka
-          const imageHtml = item.image 
-            ? `<div class="news-card__image"><img src="${item.image}" alt="Zdjęcie aktualności" loading="lazy"></div>` 
+          // Zabezpieczenie przed brakiem obrazka i niebezpiecznym URL
+          const safeImage = escapeHtml(safeUrl(item.image));
+          const imageHtml = safeImage 
+            ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" loading="lazy"></div>` 
             : '';
 
           // Formatowanie daty (zakładamy format YYYY-MM-DD)
           const dateObj = new Date(item.date);
-          const dateStr = dateObj.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+          const dateStr = isNaN(dateObj.getTime())
+            ? escapeHtml(item.date || '')
+            : dateObj.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
           // Zamiana znaków nowej linii (\n) na znaczniki HTML <br> po uprzedniej sanitizacji
           const escapedContent = item.content ? escapeHtml(item.content) : '';
@@ -171,13 +189,17 @@
               target = '';
               label = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.05 12.05 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.05 12.05 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Zadzwoń`;
             }
-            linkHtml = `<a class="button news-card__cta" href="${href}" ${target}>${label}</a>`;
+            const safeHref = escapeHtml(safeUrl(href));
+            if (safeHref) {
+              const rel = target ? 'rel="noopener noreferrer"' : '';
+              linkHtml = `<a class="button news-card__cta" href="${safeHref}" ${target} ${rel}>${label}</a>`;
+            }
           }
 
           html += `
             <article class="news-card">
               <div style="padding: 1rem 1rem 0.5rem; font-weight: bold;">
-                <time datetime="${item.date}">${dateStr}</time>
+                <time datetime="${escapeHtml(item.date || '')}">${dateStr}</time>
               </div>
               ${imageHtml}
               <div class="news-card__body">
