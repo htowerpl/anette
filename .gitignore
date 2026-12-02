@@ -22,3 +22,6 @@ node_modules/
 
 # Pliki testowe
 /api/pomiary/test.php
+
+# Katalog paczki wdrożeniowej (generowany lokalnie od zera na żądanie)
+/wdrożenie/

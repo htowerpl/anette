@@ -86,33 +86,165 @@
     });
   }
 
-  function initReviewsFallback() {
-    var widgetContainer = document.querySelector('.review-widget div[class*="elfsight-app"]');
-    // Pobieramy elementy statyczne, które chcemy ukryć po załadowaniu widżetu
-    var fallbacks = document.querySelectorAll('.reviews-list, .google-link-container');
-
-    if (!widgetContainer || fallbacks.length === 0) {
+  function initGoogleReviews() {
+    var container = document.getElementById('google-reviews');
+    if (!container) {
       return;
     }
 
-    var hideFallbacks = function() {
-      fallbacks.forEach(function(el) { el.style.display = 'none'; });
+    var summaryEl = document.getElementById('google-reviews-summary');
+    var writeBtn = document.getElementById('write-review-btn');
+    var allBtn = document.getElementById('all-reviews-btn');
+    var apiUrl = getBasePath() + "api/get_reviews.php";
+
+    var setMessage = function (msg) {
+      container.innerHTML = '<div class="reviews-loading"><p>' + escapeHtml(msg) + '</p></div>';
     };
 
-    // Jeśli widżet załadował się błyskawicznie (np. z cache)
-    if (widgetContainer.children.length > 0) {
-      hideFallbacks();
-      return;
-    }
+    var renderStars = function (rating) {
+      var r = Math.max(0, Math.min(5, parseInt(rating, 10) || 0));
+      return '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r);
+    };
 
-    var observer = new MutationObserver(function () {
-      if (widgetContainer.children.length > 0) {
-        hideFallbacks();
-        observer.disconnect();
-      }
-    });
+    fetch(apiUrl)
+      .then(function (response) {
+        return response.text().then(function (rawText) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (e) {
+            throw new Error(response.ok ? 'Nieprawidłowa odpowiedź serwera' : 'Błąd HTTP ' + response.status);
+          }
+          if (!response.ok) {
+            throw new Error((parsed && parsed.error) || 'Błąd HTTP ' + response.status);
+          }
+          return parsed;
+        });
+      })
+      .then(function (data) {
+        if (!data || typeof data !== 'object' || data.error) {
+          throw new Error((data && data.error) || 'Brak danych opinii');
+        }
 
-    observer.observe(widgetContainer, { childList: true });
+        if (writeBtn && data.writeAReviewUri) {
+          var safeWrite = safeUrl(data.writeAReviewUri);
+          if (safeWrite) {
+            writeBtn.setAttribute('href', safeWrite);
+          }
+        }
+        if (allBtn && data.reviewsUri) {
+          var safeAll = safeUrl(data.reviewsUri);
+          if (safeAll) {
+            allBtn.setAttribute('href', safeAll);
+          }
+        }
+
+        if (summaryEl && data.rating !== null && data.rating !== undefined && !isNaN(Number(data.rating))) {
+          var ratingNum = Number(data.rating);
+          var scoreText = ratingNum.toFixed(1).replace('.', ',');
+          var roundedStars = Math.round(ratingNum);
+          var countNum = parseInt(data.userRatingCount, 10) || 0;
+          var countHtml = countNum > 0
+            ? '<span class="reviews-summary__count">na podstawie ' + escapeHtml(String(countNum)) + ' opinii</span>'
+            : '';
+
+          summaryEl.innerHTML =
+            '<div class="reviews-summary__main">' +
+              '<span class="reviews-summary__score">' + escapeHtml(scoreText) + '</span>' +
+              '<span class="reviews-summary__stars" aria-label="Średnia ocena: ' + escapeHtml(scoreText) + ' na 5 gwiazdek">' + renderStars(roundedStars) + '</span>' +
+              countHtml +
+            '</div>' +
+            '<div class="reviews-summary__brand">' +
+              '<svg class="reviews-summary__google-icon" width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">' +
+                '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>' +
+                '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>' +
+                '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>' +
+                '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>' +
+              '</svg>' +
+              '<span>Opinie z Google</span>' +
+            '</div>';
+          summaryEl.removeAttribute('hidden');
+        }
+
+        var items = Array.isArray(data.reviews) ? data.reviews : [];
+        if (items.length === 0) {
+          setMessage('Brak opinii do wyświetlenia. Zobacz wszystkie recenzje bezpośrednio na Google.');
+          return;
+        }
+
+        var html = '';
+        items.forEach(function (item) {
+          if (!item || typeof item !== 'object') return;
+
+          var authorRaw = (item.author || 'Klient Google').toString().trim() || 'Klient Google';
+          var initial = (authorRaw.charAt(0) || '?').toUpperCase();
+          var safePhoto = escapeHtml(safeUrl(item.photoUri));
+          var avatarHtml = safePhoto
+            ? '<img src="' + safePhoto + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="' + escapeHtml(initial) + '">'
+            : escapeHtml(initial);
+
+          var safeAuthorUri = escapeHtml(safeUrl(item.authorUri));
+          var authorHtml = safeAuthorUri
+            ? '<a class="review-author" href="' + safeAuthorUri + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(authorRaw) + '</a>'
+            : '<span class="review-author">' + escapeHtml(authorRaw) + '</span>';
+
+          var formattedDate = '';
+          if (item.publishTime) {
+            var d = new Date(item.publishTime);
+            if (!isNaN(d.getTime())) {
+              formattedDate = d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+          }
+          var displayDate = (item.relativeTime || '').toString().trim() || formattedDate;
+          var dateHtml = '';
+          if (displayDate) {
+            var dtAttr = item.publishTime ? ' datetime="' + escapeHtml(item.publishTime) + '"' : '';
+            var titleAttr = formattedDate ? ' title="' + escapeHtml(formattedDate) + '"' : '';
+            dateHtml = '<time class="review-date"' + dtAttr + titleAttr + '>' + escapeHtml(displayDate) + '</time>';
+          }
+
+          var r = Math.max(0, Math.min(5, parseInt(item.rating, 10) || 0));
+          var textHtml = item.text
+            ? '<p class="review-text">' + escapeHtml(item.text).replace(/\r\n|\r|\n/g, '<br>') + '</p>'
+            : '';
+
+          var safeReviewUri = escapeHtml(safeUrl(item.reviewUri));
+          var footerHtml = safeReviewUri
+            ? '<div class="review-footer"><a class="review-source-link" href="' + safeReviewUri + '" target="_blank" rel="noopener noreferrer">Zobacz opinię w Google ↗</a></div>'
+            : '';
+
+          html +=
+            '<article class="review-card">' +
+              '<div class="review-header">' +
+                '<div class="review-author-wrap">' +
+                  '<div class="review-avatar" aria-hidden="true">' + avatarHtml + '</div>' +
+                  '<div class="review-meta">' +
+                    authorHtml +
+                    dateHtml +
+                  '</div>' +
+                '</div>' +
+                '<div class="review-stars" aria-label="Ocena: ' + r + ' na 5 gwiazdek">' + renderStars(r) + '</div>' +
+              '</div>' +
+              textHtml +
+              footerHtml +
+            '</article>';
+        });
+
+        container.innerHTML = html;
+
+        container.querySelectorAll('.review-avatar img').forEach(function (img) {
+          img.addEventListener('error', function () {
+            var parent = img.parentNode;
+            if (parent) {
+              parent.textContent = img.getAttribute('data-initial') || '?';
+            }
+          });
+        });
+      })
+      .catch(function (error) {
+        console.warn('Nie udało się pobrać opinii Google:', error);
+        setMessage('Nie udało się załadować opinii w tej chwili. Zobacz wszystkie recenzje bezpośrednio na Google.');
+      });
   }
 
   function loadNewsFromApi() {
@@ -394,7 +526,7 @@
 
     // Inicjalizuj pozostałe skrypty
     setupAccordion("data-detail-group");
-    initReviewsFallback();
+    initGoogleReviews();
     loadNewsFromApi();
     handleHashNavigation();
     initIntroVideo(); // Ładuje skrypt powitalny z wideo jeśli idziemy ze Strony Głównej

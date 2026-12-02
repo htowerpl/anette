@@ -7,6 +7,26 @@ Ten plik służy jako pamięć długotrwała dla asystenta AI. Należy go czyta�
   1. `git add .`
   2. `git commit -m "Opis zmian"`
   3. `git push`
+- **"wdrożenie" (Katalog `wdrożenie/`)** -> Generowany w głównym katalogu projektu zawsze od zera na życzenie użytkownika (wykluczony z Gita w `.gitignore`). Zawiera powielone drzewo katalogów wyłącznie dla plików produkcyjnych zmienionych lub dodanych od ostatniego pusha do `origin/main` (pomijając pliki dev/meta: `AI_RULES.md`, `README.md`, `.gitignore`, `.cursorignore`, `.nojekyll`, `.git/`, `.agent/`, `.gemini/`, `.github/`, `.vscode/`, `google_restricted/`, `wdrożenie/`, `robots.txt`, `robots_anette.txt`). Jeśli od ostatniego pusha usunięto jakieś pliki produkcyjne lub zmieniono `robots_anette.txt`, AI ma to jawnie wypisać w komunikacie.
+
+## Wdrożenie na serwer (`rclone` / FTPS)
+Hosting GetSpace nie udostępnia SSH — paczkę z katalogu `wdrożenie/` wgrywamy atomowo przez `rclone` (FTPS Explicit TLS; zdalne profile skonfigurowane lokalnie w `rclone.conf`: `anette.test:` dla `test.anette.beauty` oraz `anette.prod:` dla `anette.beauty`).
+- **Zasada współpracy**: AI **nie uruchamia** komend `rclone` samodzielnie — wyświetla je na prośbę użytkownika; o wykonaniu wdrożenia decyduje wyłącznie użytkownik.
+- **Bezpieczeństwo flag**: używaj zawsze `rclone copy` (NIGDY `rclone sync` ani `--delete`, aby zachować produkcyjny `robots.txt` i resztę plików na serwerze); `--partial-suffix .bak` zapewnia atomową podmianę z użyciem rozszerzenia blokowanego przez `.htaccess` (`403`); `--ignore-times` wymusza nadpisanie plików o tym samym rozmiarze (np. po podbiciu `?v=`); `--transfers 2` (opcjonalnie `--ftp-concurrency 4`) chroni przed limitem połączeń `421` i blokadą IP.
+
+Komendy uruchamiane z katalogu projektu (`/mnt/Dane/Programowanie/GithubAnette/anette`):
+- **Test (`test.anette.beauty` → `anette.test:`):**
+  - Podgląd (dry-run):
+    `rclone copy wdrożenie/ anette.test: --partial-suffix .bak --ignore-times --transfers 2 -v --dry-run`
+  - Wgranie:
+    `rclone copy wdrożenie/ anette.test: --partial-suffix .bak --ignore-times --transfers 2 -v`
+- **Produkcja (`anette.beauty` → `anette.prod:`):**
+  - Podgląd (dry-run):
+    `rclone copy wdrożenie/ anette.prod: --partial-suffix .bak --ignore-times --transfers 2 -v --dry-run`
+  - Wgranie:
+    `rclone copy wdrożenie/ anette.prod: --partial-suffix .bak --ignore-times --transfers 2 -v`
+- **Podgląd katalogów zdalnych (diagnostyka):**
+  `rclone lsd anette.test:` oraz `rclone lsd anette.prod:`
 
 ## Kluczowe Ustalenia Techniczne
 1.  **Dziennik Zmian (ChangeLog / AI_RULES)**: **ZASADA BEZWZGLĘDNA** - przed wykonaniem commita lub całkowitym ukończeniem zadania, wszystkie zaimplementowane udoskonalenia i poprawki muszą zostać niezwłocznie przypisane do sekcji "*Historia Decyzji i Zmian (Log)*" w tym pliku. To nasza stała "Pamięć Długotrwała". Niewykonanie tego to błąd krytyczny.
@@ -191,3 +211,26 @@ Ten plik służy jako pamięć długotrwała dla asystenta AI. Należy go czyta�
 - **Narzędzia pomocnicze i Cache-Busting**:
   - Wyciszono `display_errors` (`0`) w lokalnych skryptach `google_restricted/find_google_ids.php` oraz `google_restricted/setup_google_token.php`.
   - Zaktualizowano globalnie parametr `?v=20261129_1` w `index.html`, `styles.css` oraz we wszystkich 7 podstronach w katalogu `pages/`.
+
+### Własne Opinie Google — Etap 2a: Podpięcie Places API (New) (Grudzień 2026)
+- **Endpoint `api/get_reviews.php` (Wariant A)**:
+  - Dodano publiczny endpoint proxy do aktualnego **Google Places API (New)** (`https://places.googleapis.com/v1/places/{placeId}?languageCode=pl`) w czystym Vanilla PHP 8+ (bez `curl_close()`, pełna weryfikacja TLS z opcjonalnym `ca_bundle`).
+  - Klucz API (`places_api_key`) oraz `place_id` czytane są wyłącznie z `/home/opxwpceo/domains/google/config_oauth.php` (poza katalogiem publicznym), a klucz przekazywany jest bezpiecznie w nagłówku `X-Goog-Api-Key` wraz z maską `X-Goog-FieldMask: rating,userRatingCount,googleMapsUri,googleMapsLinks,reviews`.
+  - Wdrożono 6-godzinny bufor operacyjny (`reviews_cache.json` w `/home/opxwpceo/domains/google/` z bezpiecznym fallbackiem do `sys_get_temp_dir()`), zapisywany atomowo przez plik tymczasowy (`LOCK_EX` + `rename`), oraz łagodny fallback na ostatni bufor przy przejściowym błędzie sieci/API.
+  - Znormalizowano zwracany JSON (`rating`, `userRatingCount`, `googleMapsUri`, `reviewsUri`, `writeAReviewUri`, tablica `reviews`) z nagłówkami `Cache-Control: public, max-age=1800` i `X-Robots-Tag: noindex, nofollow`.
+  - Front (`opinie.html`, `app.js`, `styles.css`) oraz CSP w `.htaccess` pozostawiono w tym kroku bez zmian do czasu weryfikacji działania API na `test.anette.beauty`.
+
+### Własne Opinie Google — Etap 2b: Przebudowa strony Opinie i docięcie CSP (Grudzień 2026)
+- **Usunięcie widżetu Elfsight i przebudowa układu (`pages/opinie/opinie.html`)**:
+  - Usunięto zewnętrzny skrypt Elfsight oraz statyczne karty fallback.
+  - Odwrócono proporcje kolumn na podstronie Opinie: lewa, szeroka kolumna (`<section id="opinie">`, ~72%) prezentuje oryginalny wstęp, dynamiczny pasek podsumowania oceny (`#google-reviews-summary`) oraz 5 najnowszych/najtrafniejszych opinii z Google (`#google-reviews`), natomiast prawa kolumna (`<aside class="sidebar">`, 360px sticky) skupia akcje (`Napisz opinię w Google`, `Zobacz wszystkie opinie`, `Umów konsultację`) i dwie zwięzłe karty informacyjne.
+- **Logika frontendowa (`assets/js/app.js`)**:
+  - Zastąpiono `initReviewsFallback()` funkcją `initGoogleReviews()`, która bezpiecznie pobiera i parsuje JSON z `api/get_reviews.php`, aktualizuje linki przycisków CTA (`writeAReviewUri`, `reviewsUri`), renderuje podsumowanie oceny z wymaganą atrybucją `Opinie z Google` oraz karty opinii z `escapeHtml()`, `safeUrl()`, datą (`relativeTime` + `publishTime` w `<time>`), linkiem do recenzji w Google (`googleMapsUri`) oraz obsługą błędów ładowania awatarów przez `addEventListener('error', ...)` (zero inline `onerror`/`onclick`).
+- **Style i Cache-Busting (`styles.css` + HTML)**:
+  - Usunięto nieużywane reguły `.review-widget` i dodano kompletny zestaw stylów sekcji opinii (`.reviews-summary`, `.reviews-list`, `.review-card`, `.review-avatar`, `.review-stars`, `.review-footer`, `.reviews-sidebar`, `.button--primary`, `.reviews-info-stack` oraz dopasowanie mobilne) spójny ze zmiennymi `assets/theme.css`.
+  - Podbicie globalnego parametru `?v=20261201_1` w `index.html`, `styles.css` oraz we wszystkich 7 podstronach `pages/*/*.html`.
+- **Docięcie CSP (`.htaccess`)**:
+  - Usunięto z `Content-Security-Policy` wszystkie wyjątki dla `*.elfsight.com`, `*.elfsightcdn.com`, `fonts.googleapis.com` oraz `fonts.gstatic.com` — od teraz na stronie obowiązuje ścisłe `script-src 'self'; connect-src 'self'` (wyjątki pozostawiono wyłącznie dla `frame-src` map Google na `kontakt.html` oraz `img-src https:` dla ikon stopki, awatarów i zdjęć aktualności).
+- **Katalog wdrożeniowy (`/wdrożenie/`) i wdrożenie przez `rclone` (02.12.2026)**:
+  - Dodano `/wdrożenie/` do `.gitignore`, dopisano w *Słowniku komend* zasadę jego budowania od zera oraz udokumentowano gotowe komendy wdrożeniowe `rclone copy` po FTPS (`anette.test:` i `anette.prod:`) z atomową podmianą przez `--partial-suffix .bak`.
+  - Wgrano komplet 12 plików Etapu 2 na `test.anette.beauty` i produkcję `anette.beauty`; zweryfikowano na żywo nagłówki `HTTP/2 200` i zaostrzone CSP (`script-src 'self'`, `connect-src 'self'`), odpowiedź JSON z `api/get_reviews.php` (`4.8` / `25` opinii), nienaruszony `robots.txt` oraz brak błędów CSP na podstronach (w tym mapie Google na `kontakt.html`).

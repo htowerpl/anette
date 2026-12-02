@@ -9,9 +9,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../../assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../../assets/brand/favicon-16.png">
 
-  <link rel="stylesheet" href="../../styles.css?v=20261129_1">
-  <script src="../../assets/js/typography.js?v=20261129_1" defer></script>
-  <script src="../../assets/js/app.js?v=20261129_1" defer></script>
+  <link rel="stylesheet" href="../../styles.css?v=20261201_1">
+  <script src="../../assets/js/typography.js?v=20261201_1" defer></script>
+  <script src="../../assets/js/app.js?v=20261201_1" defer></script>
 </head>
 <body>
   <nav id="main-nav"></nav>
@@ -24,70 +24,36 @@
         troski i widocznych rezultatów. Opinie klientek najlepiej pokazują, jak wiele znaczą
         dla nas detale, indywidualne podejście i ekskluzywna atmosfera gabinetu.
       </p>
-      <div class="testimonial-grid">
-        <article class="service-card">
-          <h3>Dlaczego opinie są ważne?</h3>
-          <p>
-            Zgromadzone na profilu Google recenzje pomagają nowym klientkom
-            upewnić się, że gabinet zapewnia luksusową atmosferę, skuteczne terapie
-            i empatyczną opiekę zespołu Anette.
-          </p>
-        </article>
-        <article class="service-card">
-          <h3>Jak dodać opinię?</h3>
-          <p>
-            Kliknij przycisk „Napisz opinię” w panelu bocznym, zaloguj się na konto Google
-            i opisz swoje doświadczenie z zabiegów lub konsultacji. Każda autentyczna opinia
-            wspiera inne osoby w wyborze idealnej pielęgnacji.
-          </p>
-        </article>
-        <article class="service-card">
-          <h3>Potwierdzona wiarygodność</h3>
-          <p>
-            Widżet w panelu bocznym pobiera recenzje bezpośrednio z usług Google,
-            dzięki czemu zawsze prezentujemy tylko zweryfikowane, aktualne wpisy klientek.
-          </p>
-        </article>
+
+      <div class="reviews-summary" id="google-reviews-summary" aria-live="polite" hidden></div>
+
+      <div class="reviews-list" id="google-reviews" aria-live="polite">
+        <div class="reviews-loading">
+          <p>Ładowanie opinii z Google…</p>
+        </div>
       </div>
     </section>
-    <aside class="sidebar" aria-label="Opinie Google">
-      <div class="sidebar-panel">
-        <h2>Opinie Google</h2>
-        <p>Zobacz najnowsze, zweryfikowane recenzje prosto z profilu Gabinetu Kosmetycznego „Anette”.</p>
-        <div class="review-widget">
-          <!-- Elfsight Google Reviews | Untitled Google Reviews -->
-          <script src="https://static.elfsight.com/platform/platform.js" async></script>
-          <div class="elfsight-app-b78f7488-7c01-4de2-85cb-d464e604d002" data-elfsight-app-lazy></div>
-        </div>
-        
-        <div class="reviews-list">
-          <article class="review-card">
-            <div class="review-header">
-              <div class="review-avatar" aria-hidden="true">M</div>
-              <div class="review-meta">
-                <span class="review-author">Małgorzata K.</span>
-                <span class="review-date">Miesiąc temu</span>
-              </div>
-            </div>
-            <div class="review-stars" aria-label="Ocena: 5 na 5 gwiazdek">★★★★★</div>
-            <p class="review-text">"Pani Aneta to profesjonalistka w każdym calu. Zabiegi dobrane idealnie do potrzeb mojej skóry, a atmosfera w gabinecie pozwala na pełen relaks. Polecam!"</p>
-          </article>
 
-          <article class="review-card">
-            <div class="review-header">
-              <div class="review-avatar" aria-hidden="true">A</div>
-              <div class="review-meta">
-                <span class="review-author">Anna Nowak</span>
-                <span class="review-date">2 miesiące temu</span>
-              </div>
-            </div>
-            <div class="review-stars" aria-label="Ocena: 5 na 5 gwiazdek">★★★★★</div>
-            <p class="review-text">"Jestem zachwycona efektem makijażu permanentnego brwi. Wyglądają bardzo naturalnie, dokładnie tak jak chciałam. Dziękuję za wspaniałą opiekę."</p>
-          </article>
-        </div>
+    <aside class="sidebar" aria-label="Opinie Google — akcje i informacje">
+      <div class="sidebar-panel reviews-sidebar">
+        <h2>Podziel się opinią</h2>
+        <p>Byłaś u nas na zabiegu? Twoja autentyczna recenzja w Google pomaga innym klientkom w wyborze pielęgnacji.</p>
 
         <div class="google-link-container">
-          <a href="https://share.google/MimyzpfkAnoJ54VD2" target="_blank" rel="noopener noreferrer" class="button">Zobacz wszystkie opinie na Google</a>
+          <a id="write-review-btn" href="https://search.google.com/local/writereview?placeid=ChIJj7KlQhIxEUcRdVDYz5CmI6g" target="_blank" rel="noopener noreferrer" class="button button--primary">Napisz opinię w Google</a>
+          <a id="all-reviews-btn" href="https://share.google/MimyzpfkAnoJ54VD2" target="_blank" rel="noopener noreferrer" class="button">Zobacz wszystkie opinie</a>
+          <a href="tel:+48695397578" class="button">Umów konsultację</a>
+        </div>
+
+        <div class="reviews-info-stack">
+          <div class="info-card">
+            <h4>Jak dodać opinię?</h4>
+            <p>Kliknij przycisk „Napisz opinię w Google”, zaloguj się na swoje konto Google, wybierz ocenę i opisz wrażenia z wizyty.</p>
+          </div>
+          <div class="info-card">
+            <h4>Potwierdzona wiarygodność</h4>
+            <p>Prezentowane recenzje pochodzą bezpośrednio z wizytówki Google Gabinetu Kosmetycznego Anette i są odświeżane automatycznie, bez ręcznego filtrowania.</p>
+          </div>
         </div>
       </div>
     </aside>
