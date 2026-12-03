@@ -180,7 +180,7 @@
           var initial = (authorRaw.charAt(0) || '?').toUpperCase();
           var safePhoto = escapeHtml(safeUrl(item.photoUri));
           var avatarHtml = safePhoto
-            ? '<img src="' + safePhoto + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="' + escapeHtml(initial) + '">'
+            ? '<img src="' + safePhoto + '" alt="" width="46" height="46" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="' + escapeHtml(initial) + '">'
             : escapeHtml(initial);
 
           var safeAuthorUri = escapeHtml(safeUrl(item.authorUri));
@@ -287,13 +287,14 @@
       }
     };
 
-    const renderNewsCard = (item) => {
+    const renderNewsCard = (item, isLcp) => {
       if (!item || typeof item !== 'object') return '';
 
       // Zabezpieczenie przed brakiem obrazka i niebezpiecznym URL
       const safeImage = escapeHtml(safeUrl(item.image));
+      const imgAttrs = isLcp ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
       const imageHtml = safeImage
-        ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" loading="lazy"></div>`
+        ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" ${imgAttrs}></div>`
         : '';
 
       // Formatowanie daty (zakładamy format YYYY-MM-DD)
@@ -343,7 +344,7 @@
     };
 
     const appendItems = (items, isInitial) => {
-      const html = items.map(renderNewsCard).join('');
+      const html = items.map((item, idx) => renderNewsCard(item, isInitial && idx === 0)).join('');
       if (isInitial) {
         container.innerHTML = html;
       } else {

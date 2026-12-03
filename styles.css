@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "Iwona";
-  src: url("assets/fonts/iwona/Iwona-Regular.otf") format("opentype");
+  src: url("assets/fonts/iwona/Iwona-Regular.woff2?v=20261203_2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "Iwona";
-  src: url("assets/fonts/iwona/Iwona-Italic.otf") format("opentype");
+  src: url("assets/fonts/iwona/Iwona-Italic.woff2?v=20261203_2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -18,7 +18,7 @@
 
 @font-face {
   font-family: "Iwona";
-  src: url("assets/fonts/iwona/Iwona-Bold.otf") format("opentype");
+  src: url("assets/fonts/iwona/Iwona-Bold.woff2?v=20261203_2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -26,7 +26,7 @@
 
 @font-face {
   font-family: "Antykwa Poltawskiego";
-  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Regular.woff") format("woff");
+  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Regular.woff2?v=20261203_2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -34,7 +34,7 @@
 
 @font-face {
   font-family: "Antykwa Poltawskiego";
-  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Italic.woff") format("woff");
+  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Italic.woff2?v=20261203_2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -42,7 +42,7 @@
 
 @font-face {
   font-family: "Antykwa Poltawskiego";
-  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Bold.woff") format("woff");
+  src: url("assets/fonts/antykwa/AntykwaPoltawskiego-Bold.woff2?v=20261203_2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -146,6 +146,7 @@ a {
 img {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
 nav {
@@ -298,7 +299,7 @@ nav {
   aspect-ratio: 16 / 9; /* Rezerwuje miejsce przed załadowaniem filmu */
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(15, 10, 22, 0.4);
-  background: var(--surface) url("pages/Anette_in.webp?v=20261202_2") no-repeat center center;
+  background: var(--surface) url("pages/Anette_in.webp?v=20261203_2") no-repeat center center;
   background-size: cover;
   cursor: pointer;
   transition: transform 0.4s ease, box-shadow 0.4s ease;
@@ -498,6 +499,7 @@ summary::marker {
 
 .teaser-figure img {
   width: 100%;
+  height: auto;
   box-shadow: 0 14px 26px rgba(32, 19, 45, 0.16);
 }
 

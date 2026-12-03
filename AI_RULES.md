@@ -36,6 +36,8 @@ Komendy uruchamiane z katalogu projektu (`/mnt/Dane/Programowanie/GithubAnette/a
 5.  **Konfiguracja Serwera**: Pliki z danymi wrażliwymi (DB, OAuth) znajdują się w bezpiecznym katalogu `/home/opxwpceo/domains/google/` i są dołączane przez absolutne ścieżki.
 6.  **Środowisko Lokalne**: Użytkownik nie posiada zainstalowanego interpretera PHP na swojej maszynie lokalnej. Zabronione jest używanie przez AI komend terminalowych typu `php -S` lub `php -l` w celu testowania backendu lub sprawdzania składni. Weryfikacja kodu musi odbywać się statycznie lub za pośrednictwem serwera zewnętrznego użytkownika.
 7.  **Rzetelność i Brak Regresji (Zero Zgadywania)**: Projekt jest traktowany bardzo poważnie. Przebudowując kod (np. PHP/HTML) należy rygorystycznie uważać na utratę istniejącej funkcjonalności (jak np. zgubienie stanu `$_GET` przy zapisie, co skutkowało zniknięciem przycisków UX). Jeśli AI czegoś "nie wie" lub ma wątpliwości co do architektury – ma o tym poinformować wprost, zamiast wymyślać lub zgadywać w ciemno.
+8.  **Kompetencje i Rola AI**: Oprócz roli programisty serwisów internetowych (Vanilla HTML5/CSS3/JS/PHP 8+, bezpieczeństwo/CSP), AI pełni rolę doświadczonego specjalisty ds. marketingu (branża beauty/premium, SEO/GEO/AEO, konwersja lokalna) oraz doświadczonego grafika komputerowego (UI/UX, typografia, kompozycja, siatka).
+9.  **Punkt przywracania (Punkt 0)**: Zatwierdzony commit **`28e7e57`** na `origin/main` (przed wieloetapową przebudową UI/SEO/mediów/CSS). Pełna lokalna kopia archiwalna użytkownika znajduje się w `/mnt/Dane/Programowanie/GithubAnette/anette-BackUp-Tower/anette_005_2026.12.03/`.
 
 ## Historia Decyzji i Zmian (Log)
 
@@ -132,9 +134,9 @@ Komendy uruchamiane z katalogu projektu (`/mnt/Dane/Programowanie/GithubAnette/a
 
 - **Cleanup JS**: Wykonano. Usunięto stary kod obsługi YouTube API z pliku `app.js`.
 - **Optymalizacja Mediów (Wydajność)**:
-  - **Zdjęcia**: Konwersja plików PNG (`recepcja_001`, `makijaz-zabieg`, `lipoliza-zabieg`) na format **WebP** (znaczna redukcja wagi).
-  - **Fonty**: Konwersja fontów z formatu `.otf` na `.woff2` w `styles.css`.
-  - **Status**: Czekamy na przekonwertowane pliki od użytkownika.
+  - **Zdjęcia**: Konwersja zdjęć (`recepcja_001`, `makijaz-zabieg`, `lipoliza-zabieg`, `recepcja2`) i `logo-header` na format **WebP** bez metadanych EXIF/GPS — **Wykonano (03.12.2026, Etap 1)**.
+  - **Fonty**: Konwersja fontów `Iwona` (`.otf`) oraz `Antykwa Poltawskiego` (`.woff`) na **`.woff2`** w `styles.css` — **Wykonano (03.12.2026, Etap 1)**.
+  - **Status**: Zrealizowane w Etapie 1 przebudowy.
 
 - **Refaktoryzacja Struktury**:
   - **Zadanie**: Przeniesienie skryptu `news.php` do dedykowanego katalogu `api/` i aktualizacja ścieżki w `app.js`.
@@ -143,7 +145,7 @@ Komendy uruchamiane z katalogu projektu (`/mnt/Dane/Programowanie/GithubAnette/a
 ## Lista Kontrolna Przed Publikacją (Pre-launch Checklist)
 1.  [x] **Baza Danych**: Zaktualizować ścieżkę `$configFile` w `news.php` do poprawnej lokalizacji na serwerze produkcyjnym.
 2.  [x] **Config DB**: Wgrać plik `config_db.php` poza katalog publiczny (dla bezpieczeństwa) i uzupełnić go danymi nowej bazy.
-3.  [ ] **Media**: Wykonać konwersję zdjęć do WebP i fontów do WOFF2 (zadanie z Backlogu).
+3.  [x] **Media**: Wykonać konwersję zdjęć do WebP i fontów do WOFF2 (zadanie z Backlogu). *(Wykonano 03.12.2026 — Etap 1)*
 4.  [x] **SEO**: Wygenerować plik `sitemap.xml` (np. online generator) po uruchomieniu strony i wgrać go do katalogu głównego.
 5.  [x] **SSL**: Wymusić przekierowanie na HTTPS w panelu hostingu. *(Zweryfikowano 03.2026 — działa)*
 6.  [ ] **Pomiary Elektryczne**: Stworzenie w `database.php` trwałych tabel typu SŁOWNIK (`inzynierowie_slownik` oraz `mierniki_slownik`) pod auto-uzupełnianie etykiet `<datalist>` w formularzach GUI dla powtarzalnego personelu i maszyn mierzących. (Plan oczekujący - patrz: `implementation_plan.md`).
@@ -240,3 +242,18 @@ Komendy uruchamiane z katalogu projektu (`/mnt/Dane/Programowanie/GithubAnette/a
   - Rozbudowano `news.php` o stronicowanie po stronie serwera (`?limit=3&offset=N`) z deterministycznym sortowaniem `ORDER BY date DESC, id DESC`, bindowaniem `PDO::PARAM_INT` oraz pobieraniem `limit + 1` wierszy do wyznaczania flagi `hasMore` (z zachowaniem pełnej kompatybilności wstecznej przy wywołaniu bez parametrów). Dodano nagłówki `X-Robots-Tag: noindex, nofollow` i `Cache-Control: no-cache, no-store, must-revalidate` oraz logowanie wyjątków PDO do `error_log()`.
   - Na dole `pages/aktualnosci/aktualnosci.html` dodano przycisk „Zobacz więcej aktualności” (`#news-load-more-btn`, powiększony, kontrastowy styl konturowy wypełniany akcentem na hover), obsługiwany w `loadNewsFromApi()` (blokada wielokliku, dopisywanie kolejnych 3 kart bez przeładowania istniejących, ukrywanie przycisku po wyczerpaniu wpisów i bezpieczny komunikat błędu bez utraty wczytanych kart).
   - Podbicie globalnego parametru cache-busting `?v=20261202_2` w `index.html`, `styles.css` oraz we wszystkich 7 podstronach `pages/*/*.html`.
+
+### Przebudowa — Etap 1: Optymalizacja Mediów, Fontów WOFF2, Wideo i CWV (03.12.2026)
+- **Zapisano Punkt 0 (`28e7e57`)** oraz rozszerzono rolę AI o kompetencje marketingowe (beauty/SEO/GEO) i graficzne (UI/UX).
+- **Konwersja obrazów do WebP bez EXIF/GPS (`cwebp` + Pillow LANCZOS):**
+  - `makijaz-zabieg.png` (7 537,7 KB) → `makijaz-zabieg.webp` (`800×436`, 26,6 KB), `lipoliza-zabieg.png` (7 314,2 KB) → `lipoliza-zabieg.webp` (`800×436`, 30,0 KB), `recepcja2.jpg` (4 886,6 KB z EXIF GPS) → `recepcja2.webp` (`800×600`, 29,7 KB), `recepcja_001.png` (2 755,8 KB) → `recepcja_001.webp` (`800×1067`, 33,8 KB), `logo-header.png` (93,6 KB) → `logo-header.webp` (`819×306`, 38,6 KB). Zaktualizowano ścieżki w HTML, `_nav.html` oraz JSON-LD (`o-gabinecie.html`, `kontakt.html`).
+- **Rekompresja wideo i postera (`ffmpeg` + `cwebp`):**
+  - `pages/Anette.mp4` (`1280×720` + puste audio AAC, 1 612,7 KB) → `960×540` H.264 `-an -preset slow -crf 26 +faststart` (391,6 KB, -75,7%).
+  - `pages/Anette_in.webp` (lossless VP8L `1280×720`, 45,7 KB) → stratny VP8 q80 `960×540` (4,8 KB, -89,6%).
+- **Fonty `.woff2` (`fontTools` + `brotli`):**
+  - `Iwona-{Regular,Italic,Bold}.otf` (447,4 KB łącznie) → `.woff2` z pełnym podzbiorem PL/Latin/znaki specjalne (37,4 / 38,3 / 37,9 KB = 113,5 KB, -74,6%); `AntykwaPoltawskiego-{Regular,Italic,Bold}.woff` (64,5 KB) → `.woff2` (15,7 / 18,7 / 15,8 KB = 50,2 KB, -22,1%). Zaktualizowano `@font-face` w `styles.css` (bez `<link rel="preload" as="font">`, aby uniknąć fałszywych ostrzeżeń Firefoksa z `UserFontCache`).
+- **Ikony stopki, favicons, OG i poprawki CWV/proporcji:**
+  - Przywrócono oryginalne ikony z `google.com/s2/favicons` w `_footer.html` z dodanym `width="20" height="20" loading="lazy" decoding="async"` (usunięto tymczasowy `assets/icons/`). Wygenerowano `favicon.ico` (1,7 KB), `assets/brand/apple-touch-icon.png` (8,7 KB) i `assets/brand/og-image.jpg` (30,4 KB) z archiwalnego `anette-logo.png`.
+  - Dodano `height: auto;` do globalnego `img` i `.teaser-figure img` w `styles.css` (zachowanie naturalnych proporcji zdjęć z atrybutami `width`/`height` na `Zabiegach`), uzupełniono atrybuty `width`/`height`/`decoding="async"`, przeniesiono `fetchpriority="high"` na właściwe obrazy LCP (usunięto błędne `loading="lazy"` w `o-gabinecie.html`, `kontakt.html`, `zabiegi.html` i na 1. karcie news w `app.js`) oraz dodano `width="46" height="46"` do awatarów opinii.
+- **Porządki i globalny Cache-Busting (`?v=20261203_2`):**
+  - Usunięto z repozytorium 11 zastąpionych plików (`.png`/`.jpg`/`.otf`/`.woff`), 10 osieroconych plików mediów (18,4 MiB, w tym `pages/aktualnosci/media/post-{1,2,3}.*` po potwierdzeniu z `news.php`, że wszystkie 11 wpisów ma obrazy z Google) oraz 7 nieużywanych plików `styles-*.css` (159,5 KB). Podbicie globalnego `?v=20261203_2`.
