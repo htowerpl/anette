@@ -298,7 +298,7 @@ nav {
   aspect-ratio: 16 / 9; /* Rezerwuje miejsce przed załadowaniem filmu */
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(15, 10, 22, 0.4);
-  background: var(--surface) url("pages/Anette_in.webp?v=20261201_1") no-repeat center center;
+  background: var(--surface) url("pages/Anette_in.webp?v=20261202_2") no-repeat center center;
   background-size: cover;
   cursor: pointer;
   transition: transform 0.4s ease, box-shadow 0.4s ease;
@@ -1682,6 +1682,68 @@ footer a {
 .news-card__cta {
   margin-top: 0.5rem;
   align-self: flex-start;
+}
+
+.news-load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.news-load-more[hidden] {
+  display: none;
+}
+
+.news-load-more__btn {
+  font-family: inherit;
+  justify-self: center;
+  padding: 0.95rem 2.2rem;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  background: var(--surface);
+  color: var(--accent-dark);
+  border: 1.5px solid var(--accent);
+  box-shadow: var(--shadow);
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.news-load-more__btn:hover,
+.news-load-more__btn:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+@media (min-width: 841px) {
+  .news-load-more__btn {
+    min-width: 300px;
+    padding: 1.05rem 3rem;
+    font-size: 0.98rem;
+  }
+}
+
+.news-load-more__btn:disabled,
+.news-load-more__btn:disabled:hover {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+  background: var(--surface);
+  color: var(--accent-dark);
+  border-color: var(--accent);
+}
+
+.news-load-more__status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.news-load-more__status[hidden] {
+  display: none;
 }
 
 .standalone {

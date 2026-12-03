@@ -251,107 +251,214 @@
     const container = document.getElementById('news-container');
     if (!container) return;
 
+    const PAGE_SIZE = 3;
+    const LOAD_MORE_LABEL = 'Zobacz więcej aktualności';
+    const loadMoreWrap = document.getElementById('news-load-more');
+    const loadMoreBtn = document.getElementById('news-load-more-btn');
+    const loadMoreStatus = document.getElementById('news-load-more-status');
+
     // Ustal ścieżkę do API względem obecnej lokalizacji
     // getBasePath() zwraca np. "../../" dla podstron, więc API będzie szukane w "../../news.php"
     const apiUrl = getBasePath() + "news.php";
 
-    fetch(apiUrl)
-      .then(response => {
-        return response.text().then(rawText => {
-          let parsed = null;
-          try {
-            parsed = JSON.parse(rawText);
-          } catch (e) {
-            throw new Error(response.ok ? 'Nieprawidłowa odpowiedź serwera' : `Błąd HTTP ${response.status}`);
+    let nextOffset = 0;
+    let isLoading = false;
+    let legacyAllItems = null;
+
+    const setLoadMoreError = (message) => {
+      if (!loadMoreStatus) return;
+      if (message) {
+        loadMoreStatus.textContent = message;
+        loadMoreStatus.removeAttribute('hidden');
+      } else {
+        loadMoreStatus.textContent = '';
+        loadMoreStatus.setAttribute('hidden', '');
+      }
+    };
+
+    const updateLoadMoreVisibility = (hasMore) => {
+      if (!loadMoreWrap || !loadMoreBtn) return;
+      if (hasMore) {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = LOAD_MORE_LABEL;
+        loadMoreWrap.removeAttribute('hidden');
+      } else {
+        loadMoreWrap.setAttribute('hidden', '');
+      }
+    };
+
+    const renderNewsCard = (item) => {
+      if (!item || typeof item !== 'object') return '';
+
+      // Zabezpieczenie przed brakiem obrazka i niebezpiecznym URL
+      const safeImage = escapeHtml(safeUrl(item.image));
+      const imageHtml = safeImage
+        ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" loading="lazy"></div>`
+        : '';
+
+      // Formatowanie daty (zakładamy format YYYY-MM-DD)
+      const dateObj = new Date(item.date);
+      const dateStr = isNaN(dateObj.getTime())
+        ? escapeHtml(item.date || '')
+        : dateObj.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      // Zamiana znaków nowej linii (\n) na znaczniki HTML <br> po uprzedniej sanitizacji
+      const escapedContent = item.content ? escapeHtml(item.content) : '';
+      const contentHtml = escapedContent.replace(/\r\n|\r|\n/g, '<br>');
+      const escapedTitle = item.title ? escapeHtml(item.title) : '';
+
+      let linkHtml = '';
+      if (item.link) {
+        let href = item.link;
+        let target = 'target="_blank"';
+        let label = 'Więcej';
+        // Jeśli link wygląda jak numer telefonu (cyfry, plus, spacje, myślniki) i nie ma liter
+        if ((/^[+\d\s-]+$/.test(item.link) && /\d/.test(item.link)) || item.link.startsWith('tel:')) {
+          if (!item.link.startsWith('tel:')) {
+            href = 'tel:' + item.link.replace(/\s/g, '');
           }
-          if (!response.ok) {
-            throw new Error((parsed && parsed.error) || `Błąd HTTP ${response.status}`);
-          }
-          return parsed;
-        });
-      })
-      .then(data => {
-        if (data && data.error) {
-          throw new Error(data.error);
+          target = '';
+          label = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.05 12.05 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.05 12.05 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Zadzwoń`;
         }
-
-        // Zabezpieczenie: upewnij się, że otrzymaliśmy tablicę
-        let items = Array.isArray(data) ? data : [];
-        
-        // Jeśli to obiekt (ale nie null), spróbuj wyciągnąć wartości (fallback dla nietypowych odpowiedzi JSON)
-        if (!Array.isArray(data) && typeof data === 'object' && data !== null) {
-          items = Object.values(data);
+        const safeHref = escapeHtml(safeUrl(href));
+        if (safeHref) {
+          const rel = target ? 'rel="noopener noreferrer"' : '';
+          linkHtml = `<a class="button news-card__cta" href="${safeHref}" ${target} ${rel}>${label}</a>`;
         }
+      }
 
-        if (items.length === 0) {
-          const loadingText = container.querySelector('.loading-state p');
-          if (loadingText) loadingText.textContent = "Brak aktualności do wyświetlenia.";
-          return;
-        }
+      return `
+        <article class="news-card">
+          <div style="padding: 1rem 1rem 0.5rem; font-weight: bold;">
+            <time datetime="${escapeHtml(item.date || '')}">${dateStr}</time>
+          </div>
+          ${imageHtml}
+          <div class="news-card__body">
+            ${escapedTitle ? `<p class="news-card__tagline">${escapedTitle}</p>` : ''}
+            <p>${contentHtml}</p>
+            ${linkHtml}
+          </div>
+        </article>
+      `;
+    };
 
-        let html = '';
-        items.forEach(item => {
-          // Zabezpieczenie przed brakiem obrazka i niebezpiecznym URL
-          const safeImage = escapeHtml(safeUrl(item.image));
-          const imageHtml = safeImage 
-            ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" loading="lazy"></div>` 
-            : '';
-
-          // Formatowanie daty (zakładamy format YYYY-MM-DD)
-          const dateObj = new Date(item.date);
-          const dateStr = isNaN(dateObj.getTime())
-            ? escapeHtml(item.date || '')
-            : dateObj.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
-
-          // Zamiana znaków nowej linii (\n) na znaczniki HTML <br> po uprzedniej sanitizacji
-          const escapedContent = item.content ? escapeHtml(item.content) : '';
-          const contentHtml = escapedContent.replace(/\r\n|\r|\n/g, '<br>');
-          const escapedTitle = item.title ? escapeHtml(item.title) : '';
-
-          let linkHtml = '';
-          if (item.link) {
-            let href = item.link;
-            let target = 'target="_blank"';
-            let label = 'Więcej';
-            // Jeśli link wygląda jak numer telefonu (cyfry, plus, spacje, myślniki) i nie ma liter
-            if ((/^[+\d\s-]+$/.test(item.link) && /\d/.test(item.link)) || item.link.startsWith('tel:')) {
-              if (!item.link.startsWith('tel:')) {
-                href = 'tel:' + item.link.replace(/\s/g, '');
-              }
-              target = '';
-              label = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.05 12.05 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.05 12.05 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Zadzwoń`;
-            }
-            const safeHref = escapeHtml(safeUrl(href));
-            if (safeHref) {
-              const rel = target ? 'rel="noopener noreferrer"' : '';
-              linkHtml = `<a class="button news-card__cta" href="${safeHref}" ${target} ${rel}>${label}</a>`;
-            }
-          }
-
-          html += `
-            <article class="news-card">
-              <div style="padding: 1rem 1rem 0.5rem; font-weight: bold;">
-                <time datetime="${escapeHtml(item.date || '')}">${dateStr}</time>
-              </div>
-              ${imageHtml}
-              <div class="news-card__body">
-                ${escapedTitle ? `<p class="news-card__tagline">${escapedTitle}</p>` : ''}
-                <p>${contentHtml}</p>
-                ${linkHtml}
-              </div>
-            </article>
-          `;
-        });
-        
+    const appendItems = (items, isInitial) => {
+      const html = items.map(renderNewsCard).join('');
+      if (isInitial) {
         container.innerHTML = html;
-      })
-      .catch(error => {
-        console.warn("Nie udało się pobrać aktualności:", error);
-        const loadingText = container.querySelector('.loading-state p');
-        if (loadingText) {
-          loadingText.textContent = `Nie udało się załadować aktualności: ${error.message}`;
+      } else {
+        container.insertAdjacentHTML('beforeend', html);
+      }
+    };
+
+    const fetchNewsPage = (isInitial) => {
+      if (isLoading) return;
+      isLoading = true;
+      setLoadMoreError('');
+
+      if (!isInitial && loadMoreBtn) {
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.textContent = 'Ładowanie...';
+      }
+
+      if (legacyAllItems !== null) {
+        const batch = legacyAllItems.slice(nextOffset, nextOffset + PAGE_SIZE);
+        if (batch.length > 0) {
+          appendItems(batch, false);
+          nextOffset += batch.length;
         }
+        updateLoadMoreVisibility(nextOffset < legacyAllItems.length);
+        isLoading = false;
+        return;
+      }
+
+      const pageUrl = `${apiUrl}?limit=${PAGE_SIZE}&offset=${nextOffset}`;
+
+      fetch(pageUrl)
+        .then(response => {
+          return response.text().then(rawText => {
+            let parsed = null;
+            try {
+              parsed = JSON.parse(rawText);
+            } catch (e) {
+              throw new Error(response.ok ? 'Nieprawidłowa odpowiedź serwera' : `Błąd HTTP ${response.status}`);
+            }
+            if (!response.ok) {
+              throw new Error((parsed && parsed.error) || `Błąd HTTP ${response.status}`);
+            }
+            return parsed;
+          });
+        })
+        .then(data => {
+          if (data && data.error) {
+            throw new Error(data.error);
+          }
+
+          if (data && typeof data === 'object' && !Array.isArray(data) && Array.isArray(data.items)) {
+            const items = data.items;
+            if (isInitial && items.length === 0) {
+              const loadingText = container.querySelector('.loading-state p');
+              if (loadingText) loadingText.textContent = "Brak aktualności do wyświetlenia.";
+              updateLoadMoreVisibility(false);
+              return;
+            }
+            if (items.length > 0) {
+              appendItems(items, isInitial);
+            }
+            nextOffset = typeof data.nextOffset === 'number' ? data.nextOffset : (nextOffset + items.length);
+            updateLoadMoreVisibility(Boolean(data.hasMore) && items.length > 0);
+            return;
+          }
+
+          // Kompatybilność wsteczna: gdyby serwer zwrócił płaską tablicę
+          let items = Array.isArray(data) ? data : [];
+          if (!Array.isArray(data) && typeof data === 'object' && data !== null) {
+            items = Object.values(data);
+          }
+
+          if (items.length === 0) {
+            if (isInitial) {
+              const loadingText = container.querySelector('.loading-state p');
+              if (loadingText) loadingText.textContent = "Brak aktualności do wyświetlenia.";
+            }
+            updateLoadMoreVisibility(false);
+            return;
+          }
+
+          legacyAllItems = items;
+          const batch = legacyAllItems.slice(0, PAGE_SIZE);
+          appendItems(batch, isInitial);
+          nextOffset = batch.length;
+          updateLoadMoreVisibility(nextOffset < legacyAllItems.length);
+        })
+        .catch(error => {
+          console.warn("Nie udało się pobrać aktualności:", error);
+          if (isInitial) {
+            const loadingText = container.querySelector('.loading-state p');
+            if (loadingText) {
+              loadingText.textContent = `Nie udało się załadować aktualności: ${error.message}`;
+            }
+            updateLoadMoreVisibility(false);
+          } else {
+            if (loadMoreBtn) {
+              loadMoreBtn.disabled = false;
+              loadMoreBtn.textContent = LOAD_MORE_LABEL;
+            }
+            setLoadMoreError('Nie udało się wczytać kolejnych aktualności. Spróbuj ponownie.');
+          }
+        })
+        .finally(() => {
+          isLoading = false;
+        });
+    };
+
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener('click', () => {
+        fetchNewsPage(false);
       });
+    }
+
+    fetchNewsPage(true);
   }
 
   // --- Nowy kod do wstrzykiwania komponentów ---
