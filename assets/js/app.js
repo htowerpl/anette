@@ -22,6 +22,20 @@
       return value;
   }
 
+  function resolveNewsAssetUrl(url, isMedia) {
+      if (!url) return '';
+      var value = url.toString().replace(/[\x00-\x1F\x7F]/g, '').trim();
+      if (!value) return '';
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(value)) {
+          return safeUrl(value);
+      }
+      var prefix = getBasePath();
+      if (isMedia && value.indexOf('media/') === 0) {
+          prefix += 'pages/aktualnosci/';
+      }
+      return safeUrl(prefix + value);
+  }
+
   function updateYearStamp() {
     var stamp = document.getElementById("year");
     if (stamp) {
@@ -291,7 +305,7 @@
       if (!item || typeof item !== 'object') return '';
 
       // Zabezpieczenie przed brakiem obrazka i niebezpiecznym URL
-      const safeImage = escapeHtml(safeUrl(item.image));
+      const safeImage = escapeHtml(resolveNewsAssetUrl(item.image, true));
       const imgAttrs = isLcp ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
       const imageHtml = safeImage
         ? `<div class="news-card__image"><img src="${safeImage}" alt="Zdjęcie aktualności" ${imgAttrs}></div>`
@@ -321,7 +335,7 @@
           target = '';
           label = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.05 12.05 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.05 12.05 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Zadzwoń`;
         }
-        const safeHref = escapeHtml(safeUrl(href));
+        const safeHref = escapeHtml(resolveNewsAssetUrl(href, false));
         if (safeHref) {
           const rel = target ? 'rel="noopener noreferrer"' : '';
           linkHtml = `<a class="button news-card__cta" href="${safeHref}" ${target} ${rel}>${label}</a>`;
@@ -330,7 +344,7 @@
 
       return `
         <article class="news-card">
-          <div style="padding: 1rem 1rem 0.5rem; font-weight: bold;">
+          <div class="news-card__header">
             <time datetime="${escapeHtml(item.date || '')}">${dateStr}</time>
           </div>
           ${imageHtml}
@@ -505,7 +519,7 @@
       })
       .catch((error) => {
         console.error(`Error loading component from ${url}:`, error);
-        element.innerHTML = `<p style="color: red; text-align: center;">Błąd ładowania komponentu.</p>`;
+        element.innerHTML = `<p class="component-error">Błąd ładowania komponentu.</p>`;
       });
   };
 
@@ -594,7 +608,7 @@
     // 2. Dynamiczne wcześniejsze zakończenie odtwarzania (0.5s przed końcem) symulujące dawny efekt z YouTube
     video.addEventListener("timeupdate", function() {
       if (video.duration && video.currentTime >= video.duration - 0.5 && !redirected) {
-        video.style.opacity = '0';
+        video.classList.add('is-fading');
         setTimeout(redirect, 300); // Czas płynnego opacity w CSS - 0.3s
       }
     });
@@ -602,7 +616,7 @@
     // Fallback gwarancyjny
     video.addEventListener("ended", function() {
       if (!redirected) {
-        video.style.opacity = '0';
+        video.classList.add('is-fading');
         setTimeout(redirect, 300);
       }
     });
@@ -610,7 +624,7 @@
     // Tap Target Redirect (Wideo działa jak przycisk na mobile i desktop)
     video.addEventListener("click", function() {
       if (!redirected) {
-        video.style.opacity = '0';
+        video.classList.add('is-fading');
         setTimeout(redirect, 200);
       }
     });
